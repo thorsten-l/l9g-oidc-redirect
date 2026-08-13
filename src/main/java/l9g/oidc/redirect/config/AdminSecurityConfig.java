@@ -16,6 +16,7 @@
 package l9g.oidc.redirect.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collection;
@@ -40,11 +41,15 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.web.util.HtmlUtils;
 
 /**
  * Secures the {@code /admin} area with its own OAuth2/OIDC client, which is
@@ -107,7 +112,8 @@ public class AdminSecurityConfig
       .redirectionEndpoint(endpoint -> endpoint
       .baseUri("/admin/login/oauth2/code/*"))
       .userInfoEndpoint(endpoint -> endpoint
-      .oidcUserService(adminOidcUserService())))
+      .oidcUserService(adminOidcUserService()))
+      .failureHandler(adminLoginFailureHandler()))
       .logout(logout -> logout
       .logoutUrl("/admin/logout")
       .logoutSuccessHandler(adminLogoutSuccessHandler()))
@@ -247,6 +253,55 @@ public class AdminSecurityConfig
     }
 
     return List.of();
+  }
+
+  /**
+   * Ends the login attempt with a readable error instead of bouncing back to
+   * the authorization endpoint.
+   *
+   * <p>
+   * This is not cosmetic. {@code loginPage} points at
+   * {@code /admin/oauth2/authorization/…}, and spring security's default
+   * failure handler redirects to {@code loginPage + "?error"}. That would start
+   * a fresh login on every failure; with a live SSO session at the provider the
+   * browser is handed a new code immediately and the pair loops until it gives
+   * up with ERR_TOO_MANY_REDIRECTS - hiding the actual cause.</p>
+   */
+  private AuthenticationFailureHandler adminLoginFailureHandler()
+  {
+    return (request, response, exception) ->
+    {
+      LogMessage message = LogMessage.build("adminLoginFailureHandler")
+        .put("event", "admin-login-failed")
+        .put("exception", exception.getClass().getName())
+        .put("message", exception.getMessage());
+
+      String detail = "";
+
+      if(exception instanceof OAuth2AuthenticationException oauth2Exception)
+      {
+        OAuth2Error error = oauth2Exception.getError();
+        message
+          .put("errorCode", error.getErrorCode())
+          .put("errorDescription", error.getDescription())
+          .put("errorUri", error.getUri());
+        detail = error.getErrorCode();
+      }
+
+      log.error(message.toJsonString(), exception);
+
+      response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+      response.setContentType("text/html;charset=UTF-8");
+      response.getWriter().write("""
+        <!DOCTYPE html><html lang="de"><head><meta charset="UTF-8">
+        <title>Anmeldung fehlgeschlagen</title></head>
+        <body style="font:15px/1.5 system-ui,sans-serif;padding:3rem;text-align:center">
+        <h1 style="font-size:1.3rem">Anmeldung fehlgeschlagen</h1>
+        <p>%s</p><p>Die Ursache steht im Anwendungslog.</p>
+        <p><a href="/admin">erneut versuchen</a></p>
+        </body></html>"""
+        .formatted(HtmlUtils.htmlEscape(detail)));
+    };
   }
 
   /**

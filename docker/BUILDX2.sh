@@ -15,6 +15,13 @@ BUILDING_TAGS=$(echo $TAGS | tr ' ' "\n")
 
 ../private/LOGIN.sh
 
-docker buildx build --progress plain --no-cache \
+# der Standard-Builder nutzt den "docker"-Treiber und kann kein Multi-Platform.
+# BUILDER laesst sich ueberschreiben, falls der Builder anders heisst.
+BUILDER="${BUILDER:-container-builder}"
+
+docker buildx inspect "$BUILDER" >/dev/null 2>&1 \
+  || docker buildx create --name "$BUILDER" --driver docker-container
+
+docker buildx build --builder "$BUILDER" --progress plain --no-cache \
   --push \
   --platform linux/arm64,linux/amd64 $BUILDING_TAGS .

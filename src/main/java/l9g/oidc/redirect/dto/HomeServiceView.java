@@ -25,6 +25,8 @@ package l9g.oidc.redirect.dto;
  * @param healthy {@code null} while no probe has run yet
  * @param lastSeen preformatted {@code yyyy-MM-dd HH:mm:ss}, {@code null} if the
  * service was never reached
+ * @param redirectUrl ready to use permalink of this service for the requested
+ * {@code idp-hint}, {@code null} when the home page was called without one
  *
  * @author Thorsten Ludewig (t.ludewig@gmail.com)
  */
@@ -33,6 +35,7 @@ public record HomeServiceView(
   String description,
   boolean healthCheckEnabled,
   Boolean healthy,
-  String lastSeen)
+  String lastSeen,
+  String redirectUrl)
   {
 }

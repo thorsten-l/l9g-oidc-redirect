@@ -19,6 +19,12 @@ app:
     # ceil(services / threads) * timeout and must stay below the interval
     threads: 20
 
+# Client-Rolle des Admin-Clients (resource_access.<client-id>.roles),
+# die Zutritt zu /admin gewaehrt.
+admin:
+  # Rollenname INNERHALB des Clients redirect-admin, nicht der Client-Name.
+  required-role: admin
+
 logging:
   pattern:
     console: "%date{yyyy-MM-dd HH:mm:ss} %magenta([%thread]) %highlight(%-5level) %logger:%line - %yellow(%msg %n)"
@@ -28,11 +34,20 @@ logging:
 
 server:
   port: 8080
+  # hinter einem Reverse Proxy (Traefik) werden sonst {baseUrl} und damit die
+  # OAuth2 redirect_uri als http:// gebildet, weil der Container den Request
+  # unverschluesselt sieht. Wertet X-Forwarded-Proto/-Host/-For aus.
+  forward-headers-strategy: framework
   servlet:
     context-path: /
     session:
       timeout: 9h
-      
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+
 management:
   server:
     port: 9000

@@ -12,7 +12,7 @@
   
   <groupId>l9g.webapp</groupId>
   <artifactId>l9g-oidc-redirect</artifactId>
-  <version>2.0.1</version>
+  <version>2.0.5</version>
   <name>L9G OAuth2/OIDC Redirect</name>
   <description>A native OIDC Implementation for permalinks in a federated OIDC environment using Keycloak.</description>
 

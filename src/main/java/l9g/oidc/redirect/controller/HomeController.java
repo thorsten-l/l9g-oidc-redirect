@@ -32,6 +32,9 @@ import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Landing page for a bare {@code GET /}, listing the services flagged with
@@ -73,29 +76,56 @@ public class HomeController
   private final ObjectProvider<BuildProperties> buildProperties;
 
   @GetMapping("/")
-  public String home(Model model)
+  public String home(
+    @RequestParam(name = "idp-hint", required = false) String idpHint,
+    Model model)
   {
     Map<String, HealthStatus> status = healthCheckService.getStatusById();
     BuildProperties build = buildProperties.getIfAvailable();
 
     model.addAttribute("version", build == null ? null : build.getVersion());
 
+    // absolute, so the shown link can be copied elsewhere. Resolves to https
+    // behind the reverse proxy thanks to server.forward-headers-strategy
+    String baseUrl = ServletUriComponentsBuilder
+      .fromCurrentContextPath().build().toUriString();
+    boolean withPermalinks = idpHint != null &&  ! idpHint.isBlank();
+
     List<HomeServiceView> services =
       redirectServicesStore.getData().services().entrySet().stream()
         .filter(entry -> entry.getValue().showOnHomePage())
         .map(entry -> toView(entry.getKey(), entry.getValue(),
-        status.get(entry.getKey())))
+        status.get(entry.getKey()),
+        withPermalinks ? redirectUrl(baseUrl, entry.getKey(), idpHint) : null))
         .sorted(Comparator.comparing(
-          HomeServiceView::name, String.CASE_INSENSITIVE_ORDER))
+          HomeServiceView :: name, String.CASE_INSENSITIVE_ORDER))
         .toList();
 
-    log.debug("home with {} service(s)", services.size());
+    log.debug("home with {} service(s), idpHint={}", services.size(), idpHint);
     model.addAttribute("services", services);
     return "home";
   }
 
-  private HomeServiceView toView(
-    String serviceId, ServiceEntry entry, HealthStatus status)
+  /**
+   * Builds the permalink a user would bookmark: the entry point of this service
+   * with both query parameters.
+   *
+   * <p>
+   * {@code encode()} matters - the idp hint arrives straight from the query
+   * string and is not validated here, so it may contain anything.</p>
+   */
+  private String redirectUrl(String baseUrl, String serviceId, String idpHint)
+  {
+    return UriComponentsBuilder.fromUriString(baseUrl)
+      .path("/")
+      .queryParam("service-id", serviceId)
+      .queryParam("idp-hint", idpHint)
+      .encode()
+      .toUriString();
+  }
+
+  private HomeServiceView toView(String serviceId, ServiceEntry entry,
+    HealthStatus status, String redirectUrl)
   {
     // an entry without a name would render as an empty row
     String name = entry.name() == null || entry.name().isBlank()
@@ -107,7 +137,8 @@ public class HomeController
       entry.healthCheckEnabled(),
       status == null ? null : status.healthy(),
       status == null || status.lastSeen() == null
-        ? null : LAST_SEEN_FORMAT.format(status.lastSeen()));
+      ? null : LAST_SEEN_FORMAT.format(status.lastSeen()),
+      redirectUrl);
   }
 
 }

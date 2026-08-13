@@ -30,6 +30,7 @@
         --muted: #5b6470;
         --line: #d7dbe0;
         --card: #ffffff;
+        --accent: #1f5fa9;
         --ok-bg: #e4f3e7;
         --ok-fg: #1f5c2e;
         --err-bg: #fbe6e6;
@@ -42,6 +43,7 @@
           --muted: #9aa3af;
           --line: #303540;
           --card: #1e2127;
+          --accent: #6ea8f0;
           --ok-bg: #1d3524;
           --ok-fg: #a9dcb6;
           --err-bg: #3a1f22;
@@ -79,6 +81,11 @@
       .pill.down    { background: var(--err-bg); color: var(--err-fg); }
       .pill.unknown { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
       time { font-family: ui-monospace, monospace; }
+      .permalink {
+        margin-top: .6rem; font-size: .82rem;
+        font-family: ui-monospace, monospace; word-break: break-all;
+      }
+      .permalink a { color: var(--accent); }
       /* 4em resolves against this element's own font-size, so the gap is
          4 * .78rem */
       .version {
@@ -108,6 +115,11 @@
             <span th:if="${service.lastSeen == null and service.healthy != null}">
               bisher nie erreichbar
             </span>
+          </div>
+
+          <div class="permalink" th:if="${service.redirectUrl != null}">
+            <a th:href="${service.redirectUrl}" th:text="${service.redirectUrl}"
+               target="_blank" rel="noopener">https://…</a>
           </div>
         </li>
       </ul>

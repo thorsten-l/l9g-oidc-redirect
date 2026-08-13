@@ -74,7 +74,14 @@ public class RedirectServicesStore
 
   private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
-  @Value("${redirect-services.store-file:redirect-services.json}")
+  /**
+   * Default deliberately inside {@code data/}: that is the directory mounted
+   * into the container, next to config.yaml and secret.bin. A bare file name
+   * would land in the working directory, which is the container's writable
+   * layer - the file would be invisible on the host and silently lost on every
+   * recreation of the container.
+   */
+  @Value("${redirect-services.store-file:data/redirect-services.json}")
   private String storeFile;
 
   @Value("${valid-idp-hints:}")
