@@ -1,31 +1,41 @@
 spring:
   application:
-    name: l9g-federated-oidc-redirect-service
+    name: l9g-oidc-redirect
   profiles:
     active: default
   config:
-    import: optional:file:config.yaml
+    import: optional:file:data/config.yaml
   messages:
     basename: messages
     encoding: UTF-8
+
+app:
+  health-check:
+    # pause between two health check runs, spring duration syntax
+    interval: 120s
+    # bounds a single probe (connect and read)
+    timeout: 5s
+    # how many services are probed at the same time. worst case per round is
+    # ceil(services / threads) * timeout and must stay below the interval
+    threads: 20
 
 logging:
   pattern:
     console: "%date{yyyy-MM-dd HH:mm:ss} %magenta([%thread]) %highlight(%-5level) %logger:%line - %yellow(%msg %n)"
   level:
-    root: OFF
-    l9g: OFF
+    root: ERROR
+    l9g: WARN
 
 server:
-  port: 8081
+  port: 8080
   servlet:
     context-path: /
     session:
       timeout: 9h
-
+      
 management:
   server:
-    port: 9001
+    port: 9000
   endpoints:
     web:
       exposure:

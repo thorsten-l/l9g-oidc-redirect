@@ -15,6 +15,7 @@
  */
 package l9g.oidc.redirect.service;
 
+import l9g.oidc.redirect.LogMessage;
 import l9g.oidc.redirect.dto.JwksCerts;
 import l9g.oidc.redirect.dto.OAuth2Tokens;
 import l9g.oidc.redirect.dto.OidcDiscovery;
@@ -136,7 +137,11 @@ public class OidcService
     }
     else
     {
-      log.error("Coult not fetch discovery endpoints.");
+      log.error(LogMessage.build("initialize")
+        .put("event", "discovery-fetch-failed")
+        .put("discoveryUri", oidcDiscoveryUri)
+        .put("action", "exit")
+        .toJsonString());
       System.exit(-1);
     }
   }
@@ -207,7 +212,12 @@ public class OidcService
     }
     catch(Exception e)
     {
-      log.error("Error fetching data from {}", uri, e);
+      log.error(LogMessage.build("fetchData")
+        .put("event", "fetch-failed")
+        .put("uri", uri)
+        .put("exception", e.getClass().getName())
+        .put("message", e.getMessage())
+        .toJsonString(), e);
     }
     return null;
   }

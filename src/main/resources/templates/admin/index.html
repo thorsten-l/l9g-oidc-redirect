@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Thorsten Ludewig (t.ludewig@gmail.com).
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>OIDC Redirect &ndash; Administration</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <link rel="alternate icon" type="image/x-icon" sizes="16x16 32x32 48x48"
+          th:href="@{/favicon.ico}"/>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --fg: #1c1f24;
+        --muted: #5b6470;
+        --line: #d7dbe0;
+        --card: #ffffff;
+        --accent: #1f5fa9;
+        --ok-bg: #e4f3e7;
+        --ok-fg: #1f5c2e;
+        --err-bg: #fbe6e6;
+        --err-fg: #8c1f1f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16181c;
+          --fg: #e7e9ec;
+          --muted: #9aa3af;
+          --line: #303540;
+          --card: #1e2127;
+          --accent: #6ea8f0;
+          --ok-bg: #1d3524;
+          --ok-fg: #a9dcb6;
+          --err-bg: #3a1f22;
+          --err-fg: #f0a9ad;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 4rem;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { max-width: 60rem; margin: 0 auto; }
+      header {
+        display: flex; flex-wrap: wrap; gap: 1rem;
+        align-items: baseline; justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: .75rem; margin-bottom: 1.5rem;
+      }
+      h1 { font-size: 1.35rem; margin: 0; }
+      h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
+      .who { color: var(--muted); font-size: .9rem; }
+      section {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;
+      }
+      table { width: 100%; border-collapse: collapse; }
+      th, td {
+        text-align: left; padding: .5rem .5rem .5rem 0;
+        border-bottom: 1px solid var(--line); vertical-align: middle;
+      }
+      th { font-size: .78rem; text-transform: uppercase; color: var(--muted); }
+      td.uri { word-break: break-all; font-family: ui-monospace, monospace; font-size: .86rem; }
+      td.actions { text-align: right; white-space: nowrap; }
+      .state { font-size: .8rem; padding: .15rem .5rem; border-radius: 999px; }
+      .state.on  { background: var(--ok-bg);  color: var(--ok-fg); }
+      .state.off { background: var(--err-bg); color: var(--err-fg); }
+      label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .25rem; }
+      input[type=text], textarea {
+        width: 100%; padding: .5rem; border: 1px solid var(--line);
+        border-radius: 5px; background: var(--bg); color: var(--fg);
+        font-family: ui-monospace, monospace; font-size: .9rem;
+      }
+      textarea { min-height: 6rem; resize: vertical; }
+      .field { margin-bottom: 1rem; }
+      .field textarea { min-height: 4rem; }
+      .check { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
+      button {
+        font: inherit; padding: .45rem .9rem; border-radius: 5px;
+        border: 1px solid var(--accent); background: var(--accent);
+        color: #fff; cursor: pointer;
+      }
+      button.secondary {
+        background: transparent; color: var(--accent);
+      }
+      button.danger { background: transparent; border-color: var(--err-fg); color: var(--err-fg); }
+      a { color: var(--accent); }
+      .msg { padding: .6rem .9rem; border-radius: 6px; margin-bottom: 1.25rem; }
+      .msg.ok  { background: var(--ok-bg);  color: var(--ok-fg); }
+      .msg.err { background: var(--err-bg); color: var(--err-fg); }
+      .hint { color: var(--muted); font-size: .82rem; margin: .4rem 0 0; }
+      .inline { display: inline; }
+      .btn-row { display: flex; gap: .4rem; justify-content: flex-end; }
+      .card-head {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 1rem; margin-bottom: .75rem;
+      }
+      .card-head h2 { margin: 0; }
+      dialog {
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--card); color: var(--fg);
+        padding: 1.25rem; width: min(40rem, calc(100vw - 2rem));
+        box-shadow: 0 14px 40px rgba(0, 0, 0, .3);
+      }
+      dialog::backdrop { background: rgba(0, 0, 0, .62); }
+      .dialog-actions {
+        display: flex; gap: .5rem; align-items: center; margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>OIDC Redirect &ndash; Administration</h1>
+        <div class="who">
+          <span th:text="${username}">benutzer</span>
+          &middot;
+          <form class="inline" th:action="@{/admin/logout}" method="post">
+            <button type="submit" class="secondary">Abmelden</button>
+          </form>
+        </div>
+      </header>
+
+      <div class="msg ok" th:if="${message}" th:text="${message}"></div>
+      <div class="msg err" th:if="${error}" th:text="${error}"></div>
+
+      <section>
+        <div class="card-head">
+          <h2>Dienste</h2>
+          <button type="button" id="addService" class="secondary">hinzufügen</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Service-ID</th>
+              <th>Ziel-URI</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="entry : ${services}">
+              <td th:text="${entry.key}">service-id</td>
+              <td class="uri" th:text="${entry.value.serviceUri}">https://…</td>
+              <td>
+                <span class="state on" th:if="${entry.value.enabled}">aktiv</span>
+                <span class="state off" th:unless="${entry.value.enabled}">inaktiv</span>
+              </td>
+              <td class="actions">
+                <div class="btn-row">
+                  <!-- Without javascript this submits and the server renders
+                       the dialog open via ?edit=… . With javascript the click
+                       is intercepted and the dialog is filled from the data
+                       attributes, no round trip. The query parameter travels
+                       as a hidden field because browsers drop a query string
+                       from the action of a get form. -->
+                  <form th:action="@{/admin}" method="get">
+                    <input type="hidden" name="edit" th:value="${entry.key}"/>
+                    <button type="submit" class="secondary"
+                            th:attr="data-edit=${entry.key},
+                                     data-uri=${entry.value.serviceUri},
+                                     data-enabled=${entry.value.enabled},
+                                     data-name=${entry.value.name},
+                                     data-description=${entry.value.description},
+                                     data-health=${entry.value.healthCheckEnabled},
+                                     data-home=${entry.value.showOnHomePage}">bearbeiten</button>
+                  </form>
+                  <form th:action="@{'/admin/services/' + ${entry.key} + '/delete'}"
+                        method="post"
+                        onsubmit="return confirm('Diesen Dienst wirklich löschen?');">
+                    <button type="submit" class="danger">löschen</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${services.isEmpty()}">
+              <td colspan="4">Noch keine Dienste konfiguriert.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Gültige IdP-Hints</h2>
+        <form th:action="@{/admin/idp-hints}" method="post">
+          <label for="idpHints">Ein Hint pro Zeile</label>
+          <textarea id="idpHints" name="idpHints" th:text="${idpHints}"></textarea>
+          <p class="hint">
+            Wird als <code>kc_idp_hint</code> an den Identity Provider gereicht.
+            Anfragen mit einem nicht gelisteten Hint werden mit 404 beantwortet.
+          </p>
+          <button type="submit">Speichern</button>
+        </form>
+      </section>
+
+      <!-- th:open renders the dialog already open when the server was asked
+           for ?edit=… , so editing still works with javascript disabled. The
+           script below reopens it modally to get the backdrop. -->
+      <dialog id="serviceDialog" th:open="${!editId.isEmpty()}"
+              th:attr="data-admin-url=@{/admin}">
+        <h2 id="serviceDialogTitle"
+            th:text="${editId.isEmpty()} ? 'Dienst anlegen' : 'Dienst bearbeiten'">Dienst anlegen</h2>
+        <form th:action="@{/admin/services}" method="post">
+          <div class="field check">
+            <input type="checkbox" id="enabled" name="enabled" value="true"
+                   th:checked="${editEnabled}"/>
+            <label for="enabled" style="margin:0">aktiv</label>
+          </div>
+          <div class="field">
+            <label for="serviceId">Service-ID</label>
+            <input type="text" id="serviceId" name="serviceId" required
+                   th:value="${editId}" placeholder="app1-service"/>
+          </div>
+          <div class="field">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" maxlength="128"
+                   th:value="${editName}" placeholder="Anwendung 1"/>
+          </div>
+          <div class="field">
+            <label for="description">Beschreibung</label>
+            <textarea id="description" name="description" maxlength="512"
+                      th:text="${editDescription}"
+                      placeholder="Wofür ist dieser Dienst da?"></textarea>
+          </div>
+          <div class="field">
+            <label for="serviceUri">Ziel-URI</label>
+            <input type="text" id="serviceUri" name="serviceUri" required
+                   th:value="${editUri}" placeholder="https://app1.example.org/app"/>
+          </div>
+          <div class="field check">
+            <input type="checkbox" id="healthCheckEnabled"
+                   name="healthCheckEnabled" value="true"
+                   th:checked="${editHealthCheckEnabled}"/>
+            <label for="healthCheckEnabled" style="margin:0">Health-Check</label>
+          </div>
+          <div class="field check">
+            <input type="checkbox" id="showOnHomePage" name="showOnHomePage"
+                   value="true" th:checked="${editShowOnHomePage}"/>
+            <label for="showOnHomePage" style="margin:0">auf Startseite anzeigen</label>
+          </div>
+          <p class="hint">
+            Eine vorhandene Service-ID wird überschrieben. Erlaubt sind Buchstaben,
+            Ziffern, Punkt, Unterstrich und Bindestrich; die Ziel-URI muss eine
+            absolute http(s)-Adresse sein.
+          </p>
+          <div class="dialog-actions">
+            <button type="submit">Speichern</button>
+            <!-- type=button: a bare button inside a form would submit -->
+            <button type="button" class="secondary" id="cancelService">Abbrechen</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+
+    <script>
+      (function ()
+      {
+        var dialog = document.getElementById('serviceDialog');
+        var title = document.getElementById('serviceDialogTitle');
+        var fieldId = document.getElementById('serviceId');
+        var fieldUri = document.getElementById('serviceUri');
+        var fieldEnabled = document.getElementById('enabled');
+        var fieldName = document.getElementById('name');
+        var fieldDescription = document.getElementById('description');
+        var fieldHealth = document.getElementById('healthCheckEnabled');
+        var fieldHome = document.getElementById('showOnHomePage');
+        var adminUrl = dialog.getAttribute('data-admin-url');
+
+        // called without an argument for "hinzufuegen"
+        function openDialog(data)
+        {
+          var d = data || {};
+          var id = d.edit || '';
+
+          fieldId.value = id;
+          fieldUri.value = d.uri || '';
+          fieldEnabled.checked = d.enabled === 'true';
+          fieldName.value = d.name || '';
+          fieldDescription.value = d.description || '';
+          fieldHealth.checked = d.health === 'true';
+          fieldHome.checked = d.home === 'true';
+          title.textContent = id ? 'Dienst bearbeiten' : 'Dienst anlegen';
+          // a server rendered <dialog open> is non modal, reopen it to get
+          // the backdrop and the focus trap
+          if(dialog.open)
+          {
+            dialog.close();
+          }
+          dialog.showModal();
+          focusField(id ? fieldUri : fieldId);
+        }
+
+        // focus() alone parks the caret at the end of a long uri and scrolls
+        // its beginning out of view
+        function focusField(field)
+        {
+          field.focus();
+          field.setSelectionRange(0, 0);
+          field.scrollLeft = 0;
+        }
+
+        document.getElementById('addService').addEventListener('click', function ()
+        {
+          openDialog();
+        });
+
+        document.querySelectorAll('button[data-edit]').forEach(function (button)
+        {
+          button.addEventListener('click', function (event)
+          {
+            event.preventDefault();
+            // dataset keys match the openDialog contract, values are strings
+            openDialog(button.dataset);
+          });
+        });
+
+        document.getElementById('cancelService').addEventListener('click', function ()
+        {
+          dialog.close();
+        });
+
+        // covers the cancel button and the escape key: drop ?edit=… so that a
+        // reload does not reopen the dialog. Only that parameter, other query
+        // strings are none of our business.
+        dialog.addEventListener('close', function ()
+        {
+          if(new URLSearchParams(window.location.search).has('edit'))
+          {
+            window.history.replaceState({}, '', adminUrl);
+          }
+        });
+
+        // opened by the server via ?edit=… -> make it modal
+        if(dialog.hasAttribute('open'))
+        {
+          dialog.close();
+          dialog.showModal();
+          focusField(fieldUri);
+        }
+      })();
+    </script>
+  </body>
+</html>

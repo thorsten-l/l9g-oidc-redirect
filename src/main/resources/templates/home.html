@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Thorsten Ludewig (t.ludewig@gmail.com).
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Redirect Service</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <link rel="alternate icon" type="image/x-icon" sizes="16x16 32x32 48x48"
+          th:href="@{/favicon.ico}"/>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --fg: #1c1f24;
+        --muted: #5b6470;
+        --line: #d7dbe0;
+        --card: #ffffff;
+        --ok-bg: #e4f3e7;
+        --ok-fg: #1f5c2e;
+        --err-bg: #fbe6e6;
+        --err-fg: #8c1f1f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16181c;
+          --fg: #e7e9ec;
+          --muted: #9aa3af;
+          --line: #303540;
+          --card: #1e2127;
+          --ok-bg: #1d3524;
+          --ok-fg: #a9dcb6;
+          --err-bg: #3a1f22;
+          --err-fg: #f0a9ad;
+        }
+      }
+      * { box-sizing: border-box; }
+      /* min-height, not height: a long list grows the page instead of
+         being clipped by the vertical centering */
+      body {
+        margin: 0; min-height: 100vh;
+        display: flex; align-items: center; justify-content: center;
+        padding: 3rem 1.25rem;
+        background: var(--bg); color: var(--fg);
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { width: 100%; max-width: 44rem; }
+      h1 {
+        font-size: 1.6rem; font-weight: 400; letter-spacing: .01em;
+        margin: 0; text-align: center;
+      }
+      ul { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+      li {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 8px; padding: 1rem 1.15rem; margin-bottom: .75rem;
+      }
+      .name { font-weight: 600; }
+      .description { color: var(--muted); margin-top: .15rem; }
+      .status {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+        margin-top: .6rem; font-size: .82rem; color: var(--muted);
+      }
+      .pill { padding: .15rem .55rem; border-radius: 999px; font-weight: 500; }
+      .pill.up      { background: var(--ok-bg);  color: var(--ok-fg); }
+      .pill.down    { background: var(--err-bg); color: var(--err-fg); }
+      .pill.unknown { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+      time { font-family: ui-monospace, monospace; }
+      /* 4em resolves against this element's own font-size, so the gap is
+         4 * .78rem */
+      .version {
+        margin-top: 4em; text-align: center;
+        font-size: .78rem; color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Redirect Service</h1>
+
+      <ul th:if="${!services.isEmpty()}">
+        <li th:each="service : ${services}">
+          <div class="name" th:text="${service.name}">Dienstname</div>
+          <div class="description" th:if="${!#strings.isEmpty(service.description)}"
+               th:text="${service.description}">Beschreibung</div>
+
+          <div class="status" th:if="${service.healthCheckEnabled}">
+            <span class="pill up" th:if="${service.healthy == true}">erreichbar</span>
+            <span class="pill down" th:if="${service.healthy == false}">nicht erreichbar</span>
+            <span class="pill unknown" th:if="${service.healthy == null}">noch nicht geprüft</span>
+
+            <span th:if="${service.lastSeen != null}">
+              zuletzt erreichbar <time th:text="${service.lastSeen}">2026-01-01 00:00:00</time>
+            </span>
+            <span th:if="${service.lastSeen == null and service.healthy != null}">
+              bisher nie erreichbar
+            </span>
+          </div>
+        </li>
+      </ul>
+
+      <div class="version" th:if="${version}" th:text="${version}">1.0.0</div>
+    </main>
+  </body>
+</html>

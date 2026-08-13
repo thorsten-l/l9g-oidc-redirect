@@ -8,6 +8,10 @@ services:
     volumes:
       - ../config.yaml:/workspace/config.yaml
       - ../server.p12:/workspace/server.p12
+      # Verzeichnis, nicht die einzelne Datei: der Store schreibt ueber eine
+      # Temp-Datei plus atomares Rename, das schlaegt auf einem Bind-Mount
+      # einer einzelnen Datei fehl. Muss auf dem Host schreibbar sein.
+      - ../data:/workspace/data
     environment:
       - TZ=Europe/Berlin
     ports:

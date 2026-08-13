@@ -17,14 +17,14 @@ package l9g.oidc.redirect.controller;
 
 import jakarta.servlet.http.HttpSession;
 import java.util.HashMap;
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import l9g.oidc.redirect.config.RedirectServicesConfig;
-import l9g.oidc.redirect.config.RedirectServicesConfig.ServiceConfig;
+import l9g.oidc.redirect.LogMessage;
 import l9g.oidc.redirect.dto.OAuth2Tokens;
 import l9g.oidc.redirect.service.JwtService;
 import l9g.oidc.redirect.service.OidcService;
 import l9g.oidc.redirect.service.PKCE;
+import l9g.oidc.redirect.service.RedirectServicesStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,7 +60,7 @@ public class RedirectController
 
   private final JwtService jwtService;
 
-  private final RedirectServicesConfig redirectServicesConfig;
+  private final RedirectServicesStore redirectServicesStore;
 
   private final HashMap<String, HttpSession> sessionStore = new HashMap<>();
 
@@ -73,10 +73,12 @@ public class RedirectController
   @Value("${oauth2.redirect-uri}")
   private String oauth2RedirectUri;
 
-  @Value("${valid-idp-hints}")
-  private List<String> validIdpHints;
-
-  @GetMapping
+  /**
+   * Only requests carrying a {@code service-id} enter the redirect flow. A bare
+   * {@code GET /} is served by {@link HomeController} instead of failing with a
+   * "required parameter is not present" error.
+   */
+  @GetMapping(params = "service-id")
   public ResponseEntity<Void> redirect(
     @RequestParam(name = "service-id", required = true) String serviceId,
     @RequestParam(name = "idp-hint", required = true) String idpHint,
@@ -84,12 +86,15 @@ public class RedirectController
     throws Exception
   {
     log.debug("redirect serviceId = {}, idpHint = {}", serviceId, idpHint);
-    log.debug("valid idp hints = {}", validIdpHints);
-    log.debug("redirect service = {}", redirectServicesConfig);
+    log.debug("redirect services = {}", redirectServicesStore.getData());
 
-    if ( !validIdpHints.contains(idpHint))
+    if ( ! redirectServicesStore.isValidIdpHint(idpHint))
     {
-      log.error("Error: invalid idp hint '{}'", idpHint);
+      log.error(LogMessage.build("redirect")
+        .put("event", "invalid-idp-hint")
+        .put("serviceId", serviceId)
+        .put("idpHint", idpHint)
+        .toJsonString());
       return ResponseEntity
         .status(404)
         .build();
@@ -126,7 +131,11 @@ public class RedirectController
     builder.queryParam("code_challenge", oauth2CodeChallenge);
     builder.queryParam("code_challenge_method", "S256");
     builder.queryParam("kc_idp_hint", idpHint);
-    String oauth2LoginUri = builder.build().toUriString();
+    // encode(): without it the scope parameter ends up in the Location header
+    // with raw spaces. Browsers and keycloak tolerate that, strict clients do
+    // not. ':' and '/' inside redirect_uri stay untouched, they are legal in a
+    // query component.
+    String oauth2LoginUri = builder.encode().build().toUriString();
     log.debug("oauth2LoginUri={}", oauth2LoginUri);
 
     return ResponseEntity
@@ -151,7 +160,11 @@ public class RedirectController
 
     if(error != null &&  ! error.isBlank())
     {
-      log.error("Error: {} / {}", error, errorDescription);
+      log.error(LogMessage.build("oidcLogin")
+        .put("event", "authorization-error")
+        .put("error", error)
+        .put("errorDescription", errorDescription)
+        .toJsonString());
       return ResponseEntity
         .status(404)
         .build();
@@ -161,7 +174,10 @@ public class RedirectController
 
     if(oauth2State == null ||  ! oauth2State.equals(state))
     {
-      log.error("Illegal 'state'");
+      log.error(LogMessage.build("oidcLogin")
+        .put("event", "state-mismatch")
+        .put("sessionStatePresent", oauth2State != null)
+        .toJsonString());
       return ResponseEntity
         .status(404)
         .build();
@@ -177,10 +193,10 @@ public class RedirectController
     sessionStore.put(
       jwtService.decodeJwtPayload(tokens.idToken()).get("sid"), session);
 
-    ServiceConfig service = redirectServicesConfig.getMap()
-      .get(session.getAttribute(SESSION_REDIRECT_SERVICE_ID));
+    Optional<String> serviceUri = redirectServicesStore.enabledServiceUri(
+      (String)session.getAttribute(SESSION_REDIRECT_SERVICE_ID));
 
-    if(service == null ||  ! service.isEnabled())
+    if(serviceUri.isEmpty())
     {
       return ResponseEntity
         .status(404)
@@ -189,7 +205,7 @@ public class RedirectController
 
     return ResponseEntity
       .status(302)
-      .header("Location", service.getServiceUri())
+      .header("Location", serviceUri.get())
       .build();
   }
 

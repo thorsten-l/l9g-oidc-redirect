@@ -6,6 +6,9 @@ target/
 *.bak
 config.yaml
 server.p12
+data/
 nb-configuration.xml
 l9g-oidc-redirect.jar
 docker/l9g-oidc-redirect.jar
+CLAUDE.md
+GEMINI.md

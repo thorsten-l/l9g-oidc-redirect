@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img"
+     aria-label="OIDC Redirect Service">
+  <rect width="32" height="32" rx="7" fill="#1f5fa9"/>
+  <path d="M9 25 L9 17 Q9 13 13 13 L19 13"
+        fill="none" stroke="#ffffff" stroke-width="3.5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17.5 7.5 L25 13 L17.5 18.5 Z" fill="#ffffff"/>
+</svg>

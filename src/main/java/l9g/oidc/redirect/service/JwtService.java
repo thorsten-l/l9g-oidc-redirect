@@ -24,6 +24,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import l9g.oidc.redirect.LogMessage;
 import l9g.oidc.redirect.dto.JwksCerts;
 import l9g.oidc.redirect.dto.JwtHeader;
 import lombok.Getter;
@@ -109,7 +110,10 @@ public class JwtService
 
       if(null == jwtHeader.algorithm())
       {
-        log.error("Unsupported algorithm: {}", jwtHeader.algorithm());
+        log.error(LogMessage.build("validateJwtSignature")
+          .put("event", "missing-algorithm")
+          .put("kid", jwtHeader.kid())
+          .toJsonString());
         return false;
       }
       else
@@ -121,15 +125,22 @@ public class JwtService
           case "HS512":
             return validateHs512Signature(jwt);
           default:
-            log.error("Unsupported algorithm: {}", jwtHeader.algorithm());
+            log.error(LogMessage.build("validateJwtSignature")
+              .put("event", "unsupported-algorithm")
+              .put("algorithm", jwtHeader.algorithm())
+              .put("kid", jwtHeader.kid())
+              .toJsonString());
             return false;
         }
       }
     }
     catch(Throwable t)
     {
-      log.error("ERROR: {}", t.getMessage());
-      t.printStackTrace();
+      log.error(LogMessage.build("validateJwtSignature")
+        .put("event", "jwt-validation-failed")
+        .put("exception", t.getClass().getName())
+        .put("message", t.getMessage())
+        .toJsonString(), t);
       return false;
     }
   }
@@ -168,7 +179,10 @@ public class JwtService
       RSAPublicKey publicKey = getPublicKeyFromJwks(oauth2JwksCerts, keyId);
       if(publicKey == null)
       {
-        log.error("Public key with kid={} not found", keyId);
+        log.error(LogMessage.build("validateRs256Signature")
+          .put("event", "public-key-not-found")
+          .put("kid", keyId)
+          .toJsonString());
         return false;
       }
 
@@ -180,7 +194,12 @@ public class JwtService
     }
     catch(Throwable t)
     {
-      log.error("ERROR in RS256 validation: {}", t.getMessage());
+      log.error(LogMessage.build("validateRs256Signature")
+        .put("event", "rs256-validation-failed")
+        .put("kid", keyId)
+        .put("exception", t.getClass().getName())
+        .put("message", t.getMessage())
+        .toJsonString(), t);
       return false;
     }
   }
