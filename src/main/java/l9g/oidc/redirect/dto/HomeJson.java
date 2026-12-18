@@ -15,20 +15,22 @@
  */
 package l9g.oidc.redirect.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 
 /**
  * Json variant of the public home page ({@code GET /?format=json}). Carries
  * exactly what the html page shows - notably <b>not</b> the target uri.
+ * Attributes that are {@code null} are left out of the json.
  *
- * @param version application version, {@code null} without build info
- * @param idpHint the requested {@code idp-hint}, {@code null} when none was
- * given
+ * @param version application version, omitted without build info
+ * @param idpHint the requested {@code idp-hint}, omitted when none was given
  * @param services the entries flagged {@code showOnHomePage}, sorted by name
  *
  * @author Thorsten Ludewig (t.ludewig@gmail.com)
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record HomeJson(
   String version,
   String idpHint,
@@ -41,12 +43,13 @@ public record HomeJson(
    * @param description free text, may be blank
    * @param healthCheckEnabled whether {@code healthy} and {@code lastSeen}
    * apply at all
-   * @param healthy {@code null} while no probe has run yet
-   * @param lastSeen last successful contact as ISO-8601 instant, {@code null}
+   * @param healthy omitted while no probe has run yet
+   * @param lastSeen last successful contact as ISO-8601 instant, omitted
    * if the service was never reached
    * @param redirectUrl ready to use permalink for the requested
-   * {@code idp-hint}, {@code null} without one
+   * {@code idp-hint}, omitted without one
    */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   public record Service(
     String name,
     String description,

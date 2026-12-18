@@ -127,7 +127,11 @@ class HomeJsonTests
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.idpHint").doesNotExist())
       .andExpect(jsonPath("$.services", hasSize(2)))
-      .andExpect(jsonPath("$.services[0].redirectUrl").doesNotExist());
+      .andExpect(jsonPath("$.services[0].redirectUrl").doesNotExist())
+      // null attributes are left out, not written as "key": null
+      .andExpect(content().string(not(containsString("null"))))
+      .andExpect(content().string(not(containsString("\"idpHint\""))))
+      .andExpect(content().string(not(containsString("\"redirectUrl\""))));
   }
 
   @Test
