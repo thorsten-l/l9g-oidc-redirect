@@ -15,8 +15,9 @@
  */
 package l9g.oidc.redirect;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,7 +46,7 @@ public class LogMessage
    * Shared, immutable (thread-safe) Jackson mapper — LogMessage is used from
    * static context, so it cannot be injected.
    */
-  private static final ObjectMapper MAPPER = new ObjectMapper();
+  private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
   private final Map<String, Object> fields = new LinkedHashMap<>();
 
@@ -88,7 +89,7 @@ public class LogMessage
     {
       return MAPPER.writeValueAsString(fields);
     }
-    catch(JsonProcessingException ex)
+    catch(JacksonException ex)
     {
       System.getLogger(LogMessage.class.getName()).log(System.Logger.Level.ERROR, (String)null, ex);
     }

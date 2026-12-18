@@ -1,0 +1,49 @@
+# Test configuration, overrides src/main/resources/application.yaml.
+# oidc.discovery-uri and redirect-services.store-file are set per test class,
+# see IdpStub and the @DynamicPropertySource methods.
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          admin-idp:
+            client-id: redirect-admin
+            client-secret: admin-secret
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/admin/login/oauth2/code/{registrationId}"
+            scope: openid
+            provider: test-admin-idp
+        provider:
+          test-admin-idp:
+            authorization-uri: https://admin-idp.test/realms/admin/protocol/openid-connect/auth
+            token-uri: https://admin-idp.test/realms/admin/protocol/openid-connect/token
+            jwk-set-uri: https://admin-idp.test/realms/admin/protocol/openid-connect/certs
+            user-info-uri: https://admin-idp.test/realms/admin/protocol/openid-connect/userinfo
+            user-name-attribute: preferred_username
+
+oauth2:
+  client:
+    id: redirect-client
+    secret: redirect-secret
+    scope: openid profile
+  redirect-uri: https://redirect.test/login
+  post-logout-redirect-uri: https://redirect.test/logout
+
+valid-idp-hints: idp-a,idp-b
+
+redirect-services:
+  map:
+    svc1:
+      service-uri: https://svc1.test/start
+      enabled: true
+    svc-disabled:
+      service-uri: https://svc2.test/
+      enabled: false
+
+admin:
+  required-role: admin
+
+logging:
+  level:
+    root: WARN
+    l9g: OFF

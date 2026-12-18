@@ -15,7 +15,8 @@
  */
 package l9g.oidc.redirect.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.Signature;
 import java.security.cert.CertificateFactory;
@@ -87,7 +88,7 @@ public class JwtService
       String decodedPayload = new String(decodedBytes);
 
       // JSON in Map umwandeln
-      ObjectMapper objectMapper = new ObjectMapper();
+      ObjectMapper objectMapper = JsonMapper.builder().build();
       return objectMapper.readValue(decodedPayload, HashMap.class);
     }
     catch(Exception e)
@@ -102,7 +103,7 @@ public class JwtService
     String[] parts = splitJwt(jwt);
     try
     {
-      ObjectMapper mapper = new ObjectMapper();
+      ObjectMapper mapper = JsonMapper.builder().build();
       JwtHeader jwtHeader = mapper.readValue(
         new String(Base64.getUrlDecoder().decode(parts[0])), JwtHeader.class);
 

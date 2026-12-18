@@ -8,6 +8,20 @@ spring:
   messages:
     basename: messages
     encoding: UTF-8
+  web:
+    # Spring Boot 4: formerly server.error.*
+    error:
+      include-stacktrace: never
+      include-message: never
+      include-binding-errors: never
+      include-exception: false
+  jackson:
+    deserialization:
+      # Jackson 3 (Spring Boot 4) fails on a missing/null value for a primitive
+      # by default. Older redirect-services.json files lack newer boolean
+      # fields, and optional token/discovery fields may be absent - keep the
+      # Jackson 2 behaviour and default them to false/0.
+      fail-on-null-for-primitives: false
 
 app:
   health-check:
@@ -42,11 +56,6 @@ server:
     context-path: /
     session:
       timeout: 9h
-  error:
-    include-stacktrace: never
-    include-message: never
-    include-binding-errors: never
-    include-exception: false
 
 management:
   server:
@@ -54,9 +63,16 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,info
   endpoint:
     health:
-      probes:
-        enabled: true
       show-details: never
+  info:
+    build:
+      enabled: true
+    java:
+      enabled: true
+    os:
+      enabled: true
+    process:
+      enabled: true

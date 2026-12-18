@@ -1,14 +1,30 @@
 services:
  
-  redirect-global:
-    image: ghcr.io/thorsten-l/l9g-oidc-redirect:latest
+  l9g-oidc-redirect:
+    # laeuft als 1000:1000 wie bisher das eigene Image, damit Dateien in data/
+    # (redirect-services.json, secret.bin) dem Host-Benutzer gehoeren; data/ muss
+    # schreibbar sein, die Admin-Oberflaeche speichert dort
+    image: bellsoft/liberica-openjdk-debian:25
     container_name: l9g-oidc-redirect
-    hostname: redirect-global.dev.sonia.de
+    hostname: l9g-oidc-redirect
     restart: unless-stopped
+    user: "1000:1000"
+    command: ["java", "-jar", "/l9g-oidc-redirect.jar"]
     volumes:
+      - ./l9g-oidc-redirect.jar:/l9g-oidc-redirect.jar:ro
       - ../data:/data
     environment:
       - TZ=Europe/Berlin
+    healthcheck:
+      # curl, NICHT wget: die Liberica-*debian*-Images bringen curl mit, aber kein wget
+      # (nur die Alpine-Variante hat wget). Mit wget ist der Healthcheck sofort unhealthy
+      # -> Traefik nimmt den Container aus dem Routing -> 404 auf der Route.
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/actuator/health | grep -q UP"]
+      start_period: 60s
+      start_interval: 5s
+      interval: 30s
+      timeout: 10s
+      retries: 3
     ports:
       - "10444:10444"
 

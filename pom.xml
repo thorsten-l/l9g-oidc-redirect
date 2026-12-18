@@ -6,13 +6,13 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.6</version>
+    <version>4.1.4</version>
     <relativePath/> <!-- lookup parent from repository -->
   </parent>
   
   <groupId>l9g.webapp</groupId>
   <artifactId>l9g-oidc-redirect</artifactId>
-  <version>2.0.5</version>
+  <version>2.1.0</version>
   <name>L9G OAuth2/OIDC Redirect</name>
   <description>A native OIDC Implementation for permalinks in a federated OIDC environment using Keycloak.</description>
 
@@ -43,21 +43,22 @@
   </developers>
 
   <properties>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
     <build.profile>default</build.profile>
     <exec.inheritIo>true</exec.inheritIo>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <l9g.crypto.version>1.0.5</l9g.crypto.version>
+    <l9g.crypto.version>2.0.1</l9g.crypto.version>
   </properties>
   
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
     <dependency>
+      <!-- RestClient.Builder, used by OidcService -->
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-jersey</artifactId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -69,14 +70,14 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-oauth2-client</artifactId>
+      <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
     </dependency>
     <dependency>
       <groupId>org.thymeleaf.extras</groupId>
       <artifactId>thymeleaf-extras-springsecurity6</artifactId>
     </dependency>
     <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
+      <groupId>tools.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
     </dependency>
     <dependency>
@@ -96,7 +97,17 @@
       <artifactId>crypto-spring</artifactId>
       <version>${l9g.crypto.version}</version>
     </dependency>
-
+    <!-- test -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-client-test</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
@@ -113,7 +124,6 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-resources-plugin</artifactId>
-        <version>3.5.0</version>
         <configuration>
           <encoding>${project.build.sourceEncoding}</encoding>
           <useDefaultDelimiters>false</useDefaultDelimiters>
@@ -126,7 +136,6 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.14.0</version>
         <configuration>
           <encoding>${project.build.sourceEncoding}</encoding>
           <release>${java.version}</release>
@@ -140,7 +149,6 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
-          <executable>true</executable>
           <excludes>
             <exclude>
               <groupId>org.projectlombok</groupId>
@@ -174,6 +182,16 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- tests run outside the project directory, so they never pick up
+               a local config.yaml, data/ directory or secret.bin -->
+          <workingDirectory>${project.build.directory}/test-workdir</workingDirectory>
+          <argLine>-XX:+EnableDynamicAgentLoading</argLine>
+        </configuration>
       </plugin>
     </plugins>
   </build>

@@ -15,7 +15,8 @@
  */
 package l9g.oidc.redirect.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.net.URI;
@@ -284,7 +285,7 @@ public class RedirectServicesStore
       Files.move(temp, storePath,
         StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
-    catch(IOException e)
+    catch(IOException | JacksonException e)
     {
       Files.deleteIfExists(temp);
       throw e;

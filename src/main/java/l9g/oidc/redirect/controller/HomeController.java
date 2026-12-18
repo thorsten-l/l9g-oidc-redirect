@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import l9g.oidc.redirect.dto.HealthStatus;
+import l9g.oidc.redirect.dto.HomeJson;
 import l9g.oidc.redirect.dto.HomeServiceView;
 import l9g.oidc.redirect.dto.RedirectServicesData.ServiceEntry;
 import l9g.oidc.redirect.service.HealthCheckService;
@@ -29,10 +30,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -51,6 +54,9 @@ import org.springframework.web.util.UriComponentsBuilder;
  * <p>
  * This page is public. Only the name, the description and - where health
  * checking is on - the reachability are exposed, never the target uri.</p>
+ *
+ * <p>
+ * {@code format=json} returns the same content as {@link HomeJson}.</p>
  *
  * @author Thorsten Ludewig (t.ludewig@gmail.com)
  */
@@ -80,30 +86,72 @@ public class HomeController
     @RequestParam(name = "idp-hint", required = false) String idpHint,
     Model model)
   {
-    Map<String, HealthStatus> status = healthCheckService.getStatusById();
-    BuildProperties build = buildProperties.getIfAvailable();
+    List<HomeServiceView> services = services(idpHint).stream()
+      .map(this :: toView)
+      .toList();
 
-    model.addAttribute("version", build == null ? null : build.getVersion());
+    log.debug("home with {} service(s), idpHint={}", services.size(), idpHint);
+    model.addAttribute("version", version());
+    model.addAttribute("services", services);
+    return "home";
+  }
+
+  /**
+   * The same content as {@link #home(String, Model)} as json, for scripts and
+   * monitoring.
+   *
+   * <p>
+   * {@code !service-id} keeps this mapping disjoint from the entry point of
+   * the redirect flow: a request carrying both parameters would otherwise match
+   * two handlers equally well and fail as ambiguous.</p>
+   */
+  @ResponseBody
+  @GetMapping(path = "/", params =
+  {
+    "format=json", "!service-id"
+  }, produces = MediaType.APPLICATION_JSON_VALUE)
+  public HomeJson homeJson(
+    @RequestParam(name = "idp-hint", required = false) String idpHint)
+  {
+    List<HomeJson.Service> services = services(idpHint);
+    log.debug("home json with {} service(s), idpHint={}",
+      services.size(), idpHint);
+    return new HomeJson(version(), blankToNull(idpHint), services);
+  }
+
+  /**
+   * Collects the entries flagged {@code showOnHomePage}, sorted by name, with
+   * their health status and - if an idp hint was given - their permalink.
+   */
+  private List<HomeJson.Service> services(String idpHint)
+  {
+    Map<String, HealthStatus> status = healthCheckService.getStatusById();
 
     // absolute, so the shown link can be copied elsewhere. Resolves to https
     // behind the reverse proxy thanks to server.forward-headers-strategy
     String baseUrl = ServletUriComponentsBuilder
       .fromCurrentContextPath().build().toUriString();
-    boolean withPermalinks = idpHint != null &&  ! idpHint.isBlank();
+    String hint = blankToNull(idpHint);
 
-    List<HomeServiceView> services =
-      redirectServicesStore.getData().services().entrySet().stream()
-        .filter(entry -> entry.getValue().showOnHomePage())
-        .map(entry -> toView(entry.getKey(), entry.getValue(),
-        status.get(entry.getKey()),
-        withPermalinks ? redirectUrl(baseUrl, entry.getKey(), idpHint) : null))
-        .sorted(Comparator.comparing(
-          HomeServiceView :: name, String.CASE_INSENSITIVE_ORDER))
-        .toList();
+    return redirectServicesStore.getData().services().entrySet().stream()
+      .filter(entry -> entry.getValue().showOnHomePage())
+      .map(entry -> toService(entry.getKey(), entry.getValue(),
+      status.get(entry.getKey()),
+      hint == null ? null : redirectUrl(baseUrl, entry.getKey(), hint)))
+      .sorted(Comparator.comparing(
+        HomeJson.Service :: name, String.CASE_INSENSITIVE_ORDER))
+      .toList();
+  }
 
-    log.debug("home with {} service(s), idpHint={}", services.size(), idpHint);
-    model.addAttribute("services", services);
-    return "home";
+  private String version()
+  {
+    BuildProperties build = buildProperties.getIfAvailable();
+    return build == null ? null : build.getVersion();
+  }
+
+  private static String blankToNull(String value)
+  {
+    return value == null || value.isBlank() ? null : value;
   }
 
   /**
@@ -124,21 +172,32 @@ public class HomeController
       .toUriString();
   }
 
-  private HomeServiceView toView(String serviceId, ServiceEntry entry,
+  private HomeJson.Service toService(String serviceId, ServiceEntry entry,
     HealthStatus status, String redirectUrl)
   {
     // an entry without a name would render as an empty row
     String name = entry.name() == null || entry.name().isBlank()
       ? serviceId : entry.name();
 
-    return new HomeServiceView(
+    return new HomeJson.Service(
       name,
       entry.description(),
       entry.healthCheckEnabled(),
       status == null ? null : status.healthy(),
-      status == null || status.lastSeen() == null
-      ? null : LAST_SEEN_FORMAT.format(status.lastSeen()),
+      status == null ? null : status.lastSeen(),
       redirectUrl);
+  }
+
+  private HomeServiceView toView(HomeJson.Service service)
+  {
+    return new HomeServiceView(
+      service.name(),
+      service.description(),
+      service.healthCheckEnabled(),
+      service.healthy(),
+      service.lastSeen() == null
+      ? null : LAST_SEEN_FORMAT.format(service.lastSeen()),
+      service.redirectUrl());
   }
 
 }
